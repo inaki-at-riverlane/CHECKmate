@@ -1,0 +1,31 @@
+## A use only matches the exact value of the variable, which is escaped: a
+## value with regex metacharacters matches literally. Failures show the value.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/check.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ERR
+# RUN: not CHECKmate %t/escaped.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ESCAPED
+
+# ERR:      check.txt:2:13: error: CHECK-NEXT: expected string not found in input
+# ERR-NEXT: CHECK-NEXT: {{\[\[}}FOO]]
+# ERR-NEXT: ^
+# ERR-NEXT: input.txt:1:6: note: scanning from here
+# ERR-NEXT: first
+# ERR-NEXT:      ^
+# ERR-NEXT: input.txt:1:6: note: with "FOO" equal to "first"
+
+# ESCAPED: escaped.txt:2:8: error: CHECK: expected string not found in input
+# ESCAPED: note: with "V" equal to "a.c"
+
+#--- input.txt
+first
+second
+a.c
+abc
+#--- check.txt
+CHECK: [[FOO:.*]]
+CHECK-NEXT: [[FOO]]
+#--- escaped.txt
+CHECK: [[V:a.c]]
+CHECK: [[V]]

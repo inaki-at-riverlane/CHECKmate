@@ -1,0 +1,23 @@
+## LIMITATION: an empty line at the start of a block cannot be checked: a
+## CHECK-EMPTY needs a previous match on the line above. Here the line that
+## used to be above it is gone (and there is no line to pair positionally with
+## 'zero'), so the CHECK-EMPTY is deleted, and the CHECK-NEXT that followed
+## becomes a CHECK.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+
+two
+three
+#--- check.txt
+CHECK: zero
+CHECK-EMPTY:
+CHECK-NEXT: two
+CHECK-NEXT: three
+#--- expected.txt
+CHECK: two
+CHECK-NEXT: three

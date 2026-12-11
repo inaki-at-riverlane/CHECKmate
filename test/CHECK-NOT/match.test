@@ -1,0 +1,29 @@
+## CHECK-NOT passes when its pattern is absent from the text between the end
+## of the previous match and the start of the next one. Without a previous
+## match, the range starts at the beginning of the input; without a next one,
+## it extends to the end. The matched text itself is outside the range.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/only-not.txt --input-file=%t/input.txt
+
+#--- input.txt
+define void @f() {
+  call void @a()
+  call void @b()
+  ret void
+}
+#--- check.txt
+CHECK-NOT: call
+CHECK: define
+CHECK-NOT: ret
+CHECK: @a
+CHECK-NOT: @a
+CHECK-NEXT: call void @b()
+CHECK-NOT: @b
+CHECK-NOT: call
+CHECK: }
+CHECK-NOT: define
+#--- only-not.txt
+CHECK-NOT: unreachable
+CHECK-NOT: store

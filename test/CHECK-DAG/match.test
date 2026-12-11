@@ -1,0 +1,79 @@
+## Adjacent CHECK-DAGs match in any order, each from where the group starts,
+## without overlapping each other. What follows the group starts after its
+## last match. Every case runs through FileCheck too, which must agree.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate %t/any-order.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/any-order.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/same-line.txt --input-file=%t/same-line-input.txt
+# RUN: FileCheck %t/same-line.txt --input-file=%t/same-line-input.txt
+# RUN: CHECKmate %t/repeated.txt --input-file=%t/repeated-input.txt
+# RUN: FileCheck %t/repeated.txt --input-file=%t/repeated-input.txt
+# RUN: CHECKmate %t/next.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/next.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/not.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/not.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/not-before.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/not-before.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/variables.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/variables.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/labels.txt --input-file=%t/labels-input.txt
+# RUN: FileCheck %t/labels.txt --input-file=%t/labels-input.txt
+
+#--- input.txt
+start
+@b = global i32 1
+@a = global i32 0
+use @a
+end
+#--- any-order.txt
+CHECK: start
+CHECK-DAG: @a = global
+CHECK-DAG: @b = global
+CHECK: end
+#--- same-line-input.txt
+x a b
+#--- same-line.txt
+CHECK-DAG: b
+CHECK-DAG: a
+#--- repeated-input.txt
+aaa
+zz
+aa
+#--- repeated.txt
+## The second match skips the first one.
+CHECK-DAG: {{a+}}
+CHECK-DAG: {{a+}}
+#--- next.txt
+## CHECK-NEXT is relative to the last match of the group.
+CHECK: start
+CHECK-DAG: @b
+CHECK-DAG: @a = global
+CHECK-NEXT: use @a
+#--- not.txt
+## A CHECK-NOT between two groups covers the text between them; the second
+## group starts after the first.
+CHECK-DAG: @b
+CHECK-NOT: @a
+CHECK-DAG: @a
+#--- not-before.txt
+## A CHECK-NOT before a group covers up to the group's earliest match, @b,
+## which the second CHECK-DAG takes.
+CHECK-NOT: @b
+CHECK-DAG: @a = global
+CHECK-DAG: @b
+#--- variables.txt
+CHECK-DAG: [[V:@[a-z]]] = global i32 0
+CHECK-DAG: use [[V]]
+#--- labels-input.txt
+f:
+y
+x
+g:
+x
+#--- labels.txt
+CHECK-LABEL: f:
+CHECK-DAG: x
+CHECK-DAG: y
+CHECK-LABEL: g:
+CHECK-DAG: x

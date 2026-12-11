@@ -1,0 +1,47 @@
+## A CHECK-NOT whose pattern appears in its range is an error, reported at the
+## occurrence. All the CHECK-NOTs of a range are checked, and the values of the
+## variables they use are shown.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/check.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ERR
+# RUN: not CHECKmate %t/end.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=END
+# RUN: not CHECKmate %t/same-line.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=SAME-LINE
+
+# ERR:      check.txt:2:12: error: CHECK-NOT: excluded string found in input
+# ERR-NEXT: CHECK-NOT: call void {{\[\[}}FN]]
+# ERR-NEXT: ^
+# ERR-NEXT: input.txt:2:3: note: found here
+# ERR-NEXT:   call void @a()
+# ERR-NEXT:   ^~~~~~~~~~~~
+# ERR-NEXT: input.txt:2:3: note: with "FN" equal to "@a"
+# ERR:      check.txt:3:12: error: CHECK-NOT: excluded string found in input
+# ERR:      input.txt:3:13: note: found here
+
+## Up to the end of the input.
+# END:      end.txt:2:12: error: CHECK-NOT: excluded string found in input
+# END:      input.txt:5:1: note: found here
+
+## The rest of the previous match's line is in range.
+# SAME-LINE: same-line.txt:2:12: error: CHECK-NOT: excluded string found in input
+# SAME-LINE: input.txt:1:13: note: found here
+
+#--- input.txt
+define void @a() {
+  call void @a()
+  call void @b()
+  ret void
+}
+#--- check.txt
+CHECK: define void [[FN:@[a-z]]]()
+CHECK-NOT: call void [[FN]]
+CHECK-NOT: @b
+CHECK: ret
+#--- end.txt
+CHECK: ret
+CHECK-NOT: }
+#--- same-line.txt
+CHECK: define
+CHECK-NOT: @a

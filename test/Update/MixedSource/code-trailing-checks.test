@@ -1,0 +1,31 @@
+## Checks that trail code on the same line, with various comment markers.
+## Rewriting a check keeps the code and the spacing before the prefix. A new
+## check modelled after one of them keeps only its indentation and comment
+## marker, not the code. Comment markers inside the code, like the '//' in a
+## URL, are not mistaken for the check's.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.c --input-file=%t/input.txt
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt
+
+#--- input.txt
+one 1
+two 2
+new
+three 3
+four 4
+five 5
+#--- check.c
+x = 1;  // CHECK: one 0
+  url = "http://two";   # CHECK-NEXT: two 0
+  y = 3;	-- CHECK-NEXT: three 3
+z = 4; ! CHECK-NEXT: four 0
+w = 5; ;; CHECK-NEXT: five 0
+#--- expected.c
+x = 1;  // CHECK: one 1
+  url = "http://two";   # CHECK-NEXT: two 2
+  -- CHECK-NEXT: new
+  y = 3;	-- CHECK-NEXT: three 3
+z = 4; ! CHECK-NEXT: four 4
+w = 5; ;; CHECK-NEXT: five 5

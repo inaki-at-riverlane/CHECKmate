@@ -1,0 +1,42 @@
+## CHECK-NOTs say what must not be in the output, which cannot be derived from
+## the output, so the updater keeps them verbatim where they are, and updates
+## the positive checks around them. Note where things land:
+##  - New lines go right before the check of the next line, so after a
+##    CHECK-NOT that preceded it. The CHECK-NOT now covers the range between
+##    the previous check and the new lines.
+##  - When a positive check is deleted, the CHECK-NOTs around it now cover
+##    the merged range.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+define void @f() {
+entry:
+  call void @new()
+  ret void
+}
+#--- check.txt
+; CHECK-NOT: unreachable
+; CHECK: define void @f() {
+; CHECK-NEXT: entry:
+; CHECK-NOT: call void @old()
+; CHECK-NEXT: ret void
+; CHECK-NOT: unreachable
+; CHECK-NEXT: call void @deleted()
+; CHECK-NOT: store
+; CHECK: }
+; CHECK-NOT: define
+#--- expected.txt
+; CHECK-NOT: unreachable
+; CHECK: define void @f() {
+; CHECK-NEXT: entry:
+; CHECK-NOT: call void @old()
+; CHECK-NEXT: call void @new()
+; CHECK-NEXT: ret void
+; CHECK-NOT: unreachable
+; CHECK-NOT: store
+; CHECK: }
+; CHECK-NOT: define

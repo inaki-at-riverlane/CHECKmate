@@ -1,0 +1,21 @@
+## The first line of a block disappeared: its check is deleted and the next
+## check is promoted from CHECK-NEXT to CHECK, keeping its spacing.
+##
+## (Here nothing precedes the block. If something did, the check would be
+## paired with it positionally; see edges.test.)
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+entry:
+  ret void
+#--- check.txt
+; CHECK:      define void @f() {
+; CHECK-NEXT: entry:
+; CHECK-NEXT:   ret void
+#--- expected.txt
+; CHECK: entry:
+; CHECK-NEXT:   ret void

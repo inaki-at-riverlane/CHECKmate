@@ -1,0 +1,95 @@
+## Failures within a label section skip the rest of the section only, so each
+## section reports its own failure. A label that is not found stops
+## everything. Labels cannot define or use variables. The diagnostics are
+## checked against FileCheck's. (The input has no runs of spaces: FileCheck
+## collapses them before reporting columns, CHECKmate does not.)
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/confined.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=CONFINED
+# RUN: not FileCheck --dump-input=never %t/confined.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=CONFINED
+# RUN: not CHECKmate %t/each.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=EACH
+# RUN: not FileCheck --dump-input=never %t/each.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=EACH
+# RUN: not CHECKmate %t/missing.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=MISSING
+# RUN: not FileCheck --dump-input=never %t/missing.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=MISSING
+# RUN: not CHECKmate %t/not.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NOT
+# RUN: not FileCheck --dump-input=never %t/not.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NOT
+# RUN: not CHECKmate %t/var.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=VAR
+# RUN: not FileCheck --dump-input=never %t/var.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=VAR
+
+## The call to @b is in the next section, past the label.
+# CONFINED:      confined.txt:2:8: error: CHECK: expected string not found in input
+# CONFINED-NEXT: CHECK: call void @b()
+# CONFINED-NEXT: {{^}}       ^
+# CONFINED-NEXT: input.txt:1:16: note: scanning from here
+# CONFINED-NOT:  error:
+
+# EACH:     each.txt:2:13: error: CHECK-NEXT: expected string not found in input
+# EACH:     input.txt:1:16: note: scanning from here
+# EACH:     each.txt:5:13: error: CHECK-NEXT: expected string not found in input
+# EACH:     input.txt:6:16: note: scanning from here
+# EACH-NOT: error:
+
+## Labels are searched for one section at a time, so the failure in the
+## section of @f is reported. Once @h is missing nothing else is checked, not
+## even the section before it.
+# MISSING:      missing.txt:2:8: error: CHECK: expected string not found in input
+# MISSING-NOT:  error:
+# MISSING:      missing.txt:5:14: error: CHECK-LABEL: expected string not found in input
+# MISSING-NEXT: CHECK-LABEL: @h(
+# MISSING-NEXT: {{^}}             ^
+# MISSING-NEXT: input.txt:5:16: note: scanning from here
+# MISSING-NOT:  error:
+
+# NOT:      not.txt:4:12: error: CHECK-NOT: excluded string found in input
+# NOT:      input.txt:6:2: note: found here
+# NOT-NOT:  error:
+
+# VAR:      var.txt:1:1: error: found 'CHECK-LABEL:' with variable definition or use
+# VAR-NEXT: CHECK-LABEL: {{\[\[}}FN:@[a-z]+]](
+# VAR-NEXT: ^
+
+#--- input.txt
+define void @f() {
+ call void @a()
+ ret void
+}
+define void @g() {
+ call void @b()
+ ret void
+}
+#--- confined.txt
+CHECK-LABEL: @f(
+CHECK: call void @b()
+CHECK-LABEL: @g(
+CHECK: ret void
+#--- each.txt
+CHECK-LABEL: @f(
+CHECK-NEXT: call void @z()
+CHECK-LABEL: @g(
+CHECK-NEXT: call void @b()
+CHECK-NEXT: ret i32 0
+#--- missing.txt
+CHECK-LABEL: @f(
+CHECK: call void @nope()
+CHECK-LABEL: @g(
+CHECK: call void @nope2()
+CHECK-LABEL: @h(
+CHECK: ret i32 99
+#--- not.txt
+CHECK-LABEL: @f(
+CHECK-NOT: call void @b()
+CHECK-LABEL: @g(
+CHECK-NOT: call void @b()
+#--- var.txt
+CHECK-LABEL: [[FN:@[a-z]+]](
+CHECK: ret void

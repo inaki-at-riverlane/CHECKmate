@@ -1,0 +1,51 @@
+## Checks inside multi-line comments and strings: a C block comment, a
+## Doxygen-style one with ' * ' leaders, an HTML comment, and a Python
+## docstring. New checks copy the leader of the next check; the comment
+## delimiters are never touched.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.c --input-file=%t/input.txt
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt
+
+#--- input.txt
+a
+b
+c
+d
+e
+f
+g
+h
+#--- check.c
+/*
+CHECK: a
+CHECK-NEXT: c
+*/
+/**
+ * CHECK: d
+ * CHECK-NEXT: f
+ */
+<!--
+  CHECK: g
+-->
+"""
+CHECK-NEXT: h0
+"""
+#--- expected.c
+/*
+CHECK: a
+CHECK-NEXT: b
+CHECK-NEXT: c
+*/
+/**
+ * CHECK: d
+ * CHECK-NEXT: e
+ * CHECK-NEXT: f
+ */
+<!--
+  CHECK: g
+-->
+"""
+CHECK-NEXT: h
+"""

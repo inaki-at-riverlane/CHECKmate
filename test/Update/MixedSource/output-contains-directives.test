@@ -1,0 +1,21 @@
+## The output itself contains check directives, '[[' and '{{', e.g. when the
+## tool under test prints checks. Generated patterns escape '[[' and '{{', and
+## the directive of the check line comes first, so the rest is just pattern.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.c --input-file=%t/input.txt
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt
+
+#--- input.txt
+// CHECK: foo
+// CHECK-NEXT: [[X:%.*]] = add {{.*}}
+// CHECK-NOT: bar
+#--- check.c
+// CHECK: // CHECK: foo
+// CHECK-NEXT: // CHECK-NEXT: old
+// CHECK-NEXT: // CHECK-NOT: bar
+#--- expected.c
+// CHECK: // CHECK: foo
+// CHECK-NEXT: // CHECK-NEXT: {{\[\[}}X:%.*]] = add {{\{\{}}.*}}
+// CHECK-NEXT: // CHECK-NOT: bar

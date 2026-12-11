@@ -1,0 +1,29 @@
+## LIMITATION: pairing ignores the values of variables, so a use that no
+## longer agrees with its definition is not detected as changed. Here FOO is
+## 'new' but the line after 'end' is 'old': every check pairs exactly, so
+## there is nothing to rewrite. The file is left untouched and the update
+## fails.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate --update %t/check.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=LOG
+# RUN: diff -u %t/expected.txt %t/check.txt
+
+# LOG: check.txt:4:13: error: CHECK-NEXT: expected string not found in input
+# LOG: error: --update cannot fix '{{.*}}check.txt'; please fix it by hand
+
+#--- input.txt
+begin
+new
+end
+old
+#--- check.txt
+CHECK: begin
+CHECK-NEXT: [[FOO:.+]]
+CHECK-NEXT: end
+CHECK-NEXT: [[FOO]]
+#--- expected.txt
+CHECK: begin
+CHECK-NEXT: [[FOO:.+]]
+CHECK-NEXT: end
+CHECK-NEXT: [[FOO]]

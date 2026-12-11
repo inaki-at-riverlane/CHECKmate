@@ -1,0 +1,18 @@
+## Leading and trailing whitespace of a pattern is ignored, and any run of
+## spaces or tabs in a pattern matches any run of spaces or tabs in the input.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+# RUN: not CHECKmate %t/missing-space.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ERR
+
+# ERR: missing-space.txt:1:8: error: CHECK: expected string not found in input
+
+#--- input.txt
+a   b		c
+x y
+#--- check.txt
+CHECK:     a b	 c   
+CHECK-NEXT:x   y
+#--- missing-space.txt
+CHECK: ab

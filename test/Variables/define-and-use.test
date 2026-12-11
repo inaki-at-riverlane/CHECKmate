@@ -1,0 +1,46 @@
+## [[NAME:regex]] defines a variable with the text matched by regex, and
+## [[NAME]] matches that exact text later, in CHECK and in CHECK-NEXT.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate %t/whole-line.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/ir.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/redefine.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/same-line.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/brackets.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/names.txt --input-file=%t/input.txt
+
+#--- input.txt
+header one
+header one
+define i32 @f(i32 %x) {
+  %sum = add i32 %x, 1
+  %prod = mul i32 %sum, %sum
+  ret i32 %prod
+}
+[x] a.c abc
+#--- whole-line.txt
+## A whole line captured by a CHECK and required again by a CHECK-NEXT.
+CHECK: [[FOO:.*]]
+CHECK-NEXT: [[FOO]]
+CHECK: define
+#--- ir.txt
+CHECK: define i32 @f(i32 [[X:%[a-z]+]]) {
+CHECK-NEXT: [[SUM:%[a-z]+]] = add i32 [[X]], 1
+CHECK-NEXT: [[PROD:%.*]] = mul i32 [[SUM]], [[SUM]]
+CHECK-NEXT: ret i32 [[PROD]]
+#--- redefine.txt
+## A later definition replaces the earlier value.
+CHECK: [[V:%[a-z]+]] = add
+CHECK: [[V:%[a-z]+]] = mul
+CHECK: ret i32 [[V]]
+#--- same-line.txt
+## A use after a definition on the same line is a back-reference.
+CHECK: mul i32 [[A:%[a-z]+]], [[A]]
+#--- brackets.txt
+## Brackets nest inside the regex, and extra leading '['s are literal.
+CHECK: [[R:[[:alpha:]]+]] = add
+CHECK: [[[L:[a-z]]]] a.c
+#--- names.txt
+## Names may start with '_' or '$' and contain digits.
+CHECK: [[_x1:%[a-z]+]] = add
+CHECK: [[$G:[a-z]+]] = mul i32 [[_x1]]

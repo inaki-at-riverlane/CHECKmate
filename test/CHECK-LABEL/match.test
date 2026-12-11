@@ -1,0 +1,44 @@
+## CHECK-LABELs split the input into sections: each is searched for from the
+## end of the previous one, and the checks before it must match before its
+## end. Every case runs through FileCheck too, which must agree.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate %t/sections.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/sections.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/not.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/not.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/next.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/next.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/same-line.txt --input-file=%t/same-line-input.txt
+# RUN: FileCheck %t/same-line.txt --input-file=%t/same-line-input.txt
+
+#--- input.txt
+define void @f() {
+  call void @a()
+  ret void
+}
+define void @g() {
+  call void @b()
+  ret void
+}
+#--- sections.txt
+CHECK-LABEL: @f(
+CHECK: call
+CHECK-LABEL: @g(
+CHECK: call void @b()
+#--- not.txt
+## The CHECK-NOT before a label covers up to the label only.
+CHECK-LABEL: @f(
+CHECK-NOT: @b
+CHECK-LABEL: @g(
+#--- next.txt
+## A CHECK-NEXT can follow a label.
+CHECK-LABEL: @g(
+CHECK-NEXT: call void @b()
+#--- same-line-input.txt
+f x g y
+#--- same-line.txt
+CHECK-LABEL: f
+CHECK: x
+CHECK-LABEL: g
+CHECK: y

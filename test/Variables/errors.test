@@ -1,0 +1,30 @@
+## Malformed variable blocks are rejected when parsing the check file.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/check.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ERR
+
+# ERR: check.txt:1:10: error: invalid variable name
+# ERR: check.txt:2:10: error: invalid name in string variable definition
+# ERR: check.txt:3:10: error: invalid name in string variable use
+# ERR: check.txt:4:11: error: unexpected whitespace
+# ERR: check.txt:5:8: error: invalid substitution block, no ]] found
+# ERR: check.txt:6:13: error: missing closing "]" for regex variable
+# ERR: check.txt:7:10: error: empty variable name
+# ERR: check.txt:8:10: error: numeric variables are not supported yet
+# ERR: check.txt:9:10: error: pseudo variables are not supported yet
+# ERR: check.txt:10:8: error: invalid regex: {{.*}}
+
+#--- input.txt
+foo
+#--- check.txt
+CHECK: [[1X:.*]]
+CHECK: [[X-Y:.*]]
+CHECK: [[X-Y]]
+CHECK: [[X Y]]
+CHECK: [[X:.*
+CHECK: [[X:a]b]]
+CHECK: [[:.*]]
+CHECK: [[#X]]
+CHECK: [[@LINE]]
+CHECK: [[X:(]]

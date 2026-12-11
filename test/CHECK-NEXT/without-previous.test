@@ -1,0 +1,12 @@
+## CHECK-NEXT needs a previous directive to be relative to.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/check.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ERR
+
+# ERR: check.txt:1:1: error: found 'CHECK-NEXT' without previous 'CHECK: line
+
+#--- input.txt
+foo
+#--- check.txt
+CHECK-NEXT: foo

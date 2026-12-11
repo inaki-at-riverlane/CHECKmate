@@ -1,0 +1,27 @@
+## A check is paired fuzzily with a line when the Dice coefficient of their
+## token multisets is at least 50%. Tokens are words (alphanumerics and '_')
+## and single punctuation characters. Regex blocks do not count.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+## 'x = 1' vs 'x = 2': {x, =, 1} vs {x, =, 2}, 2*2/6 = 66% -> rewritten.
+## 'a b c d' vs 'a b y z': 2*2/8 = 50% -> rewritten.
+## 'a q r' vs 'a y z': 2*1/6 = 33% -> deleted.
+## '{{.*}} lonely' vs 'lonely and sad': 2*1/4 = 50% -> rewritten, losing regex.
+#--- input.txt
+x = 2
+a b y z
+a y z
+lonely and sad
+#--- check.txt
+CHECK: x = 1
+CHECK: a b c d
+CHECK: a q r
+CHECK: {{.*}} lonely
+#--- expected.txt
+CHECK: x = 2
+CHECK: a b y z
+CHECK: lonely and sad

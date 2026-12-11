@@ -1,0 +1,130 @@
+## CHECK-LABELs are updated like CHECKs that start a block, and stay labels.
+## A label that is still found anchors its section: the checks of one section
+## are not paired with lines of another.
+##
+## changed: a call changed and another was added in @g only.
+## renamed: the label is rewritten to the renamed function's line.
+## unrecognizable: the label pairs positionally with the line before its
+##   CHECK-NEXTs, and stays a label.
+## removed: the label and the checks of a function that is gone are deleted.
+## sections: 'ret 1' would match in @g, but the label of @g is kept instead,
+##   so the CHECK of @f is rewritten to 'ret 2'.
+## variables: update_test_checks-style checks keep their variables.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/changed.ll --input-file=%t/changed-input.ll
+# RUN: diff -u %t/changed-expected.ll %t/changed.ll
+# RUN: CHECKmate --update %t/renamed.ll --input-file=%t/renamed-input.ll
+# RUN: diff -u %t/renamed-expected.ll %t/renamed.ll
+# RUN: CHECKmate --update %t/unrecognizable.s --input-file=%t/unrecognizable-input.s
+# RUN: diff -u %t/unrecognizable-expected.s %t/unrecognizable.s
+# RUN: CHECKmate --update %t/removed.ll --input-file=%t/removed-input.ll
+# RUN: diff -u %t/removed-expected.ll %t/removed.ll
+# RUN: CHECKmate --update %t/sections.s --input-file=%t/sections-input.s
+# RUN: diff -u %t/sections-expected.s %t/sections.s
+# RUN: CHECKmate --update %t/variables.ll --input-file=%t/variables-input.ll
+# RUN: diff -u %t/variables-expected.ll %t/variables.ll
+#--- changed-input.ll
+define void @f() {
+  call void @a()
+  ret void
+}
+define void @g() {
+  call void @b2()
+  call void @c()
+  ret void
+}
+#--- changed.ll
+; CHECK-LABEL: define void @f(
+; CHECK-NEXT: call void @a()
+; CHECK-NEXT: ret void
+; CHECK-LABEL: define void @g(
+; CHECK-NEXT: call void @b()
+; CHECK-NEXT: ret void
+#--- changed-expected.ll
+; CHECK-LABEL: define void @f(
+; CHECK-NEXT: call void @a()
+; CHECK-NEXT: ret void
+; CHECK-LABEL: define void @g(
+; CHECK-NEXT: call void @b2()
+; CHECK-NEXT: call void @c()
+; CHECK-NEXT: ret void
+#--- renamed-input.ll
+define void @new(i32 %x) {
+  ret void
+}
+define void @g() {
+  ret void
+}
+#--- renamed.ll
+; CHECK-LABEL: define void @old(
+; CHECK-NEXT: ret void
+; CHECK-LABEL: define void @g(
+; CHECK-NEXT: ret void
+#--- renamed-expected.ll
+; CHECK-LABEL: define void @new(i32 %x) {
+; CHECK-NEXT: ret void
+; CHECK-LABEL: define void @g(
+; CHECK-NEXT: ret void
+#--- unrecognizable-input.s
+qqq_zzz:
+  mov r0, 1
+  ret
+#--- unrecognizable.s
+; CHECK-LABEL: foo_entry_point:
+; CHECK-NEXT: mov r0, 1
+; CHECK-NEXT: ret
+#--- unrecognizable-expected.s
+; CHECK-LABEL: qqq_zzz:
+; CHECK-NEXT: mov r0, 1
+; CHECK-NEXT: ret
+#--- removed-input.ll
+define void @f() {
+  ret void
+}
+define void @h() {
+  ret i32 1
+}
+#--- removed.ll
+; CHECK-LABEL: define void @f(
+; CHECK-NEXT: ret void
+; CHECK-LABEL: define void @gone(
+; CHECK-NEXT: unreachable
+; CHECK-LABEL: define void @h(
+; CHECK-NEXT: ret i32 0
+#--- removed-expected.ll
+; CHECK-LABEL: define void @f(
+; CHECK-NEXT: ret void
+; CHECK-LABEL: define void @h(
+; CHECK-NEXT: ret i32 1
+#--- sections-input.s
+f:
+  ret 2
+g:
+  ret 1
+#--- sections.s
+; CHECK-LABEL: f:
+; CHECK: ret 1
+; CHECK-LABEL: g:
+; CHECK: ret 1
+#--- sections-expected.s
+; CHECK-LABEL: f:
+; CHECK: ret 2
+; CHECK-LABEL: g:
+; CHECK: ret 1
+#--- variables-input.ll
+define i32 @f(i32 %a) {
+entry:
+  %x = add i32 %a, 2
+  ret i32 %x
+}
+#--- variables.ll
+; CHECK-LABEL: define i32 @f(
+; CHECK-NEXT:  entry:
+; CHECK-NEXT:    [[X:%.*]] = add i32 %a, 1
+; CHECK-NEXT:    ret i32 [[X]]
+#--- variables-expected.ll
+; CHECK-LABEL: define i32 @f(
+; CHECK-NEXT:  entry:
+; CHECK-NEXT:    [[X:%.*]] = add i32 %a, 2
+; CHECK-NEXT:    ret i32 [[X]]

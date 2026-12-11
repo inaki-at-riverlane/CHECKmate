@@ -1,0 +1,16 @@
+## Using a variable that has not been defined is an error, reported at the use.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/check.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ERR
+
+# ERR:      check.txt:2:19: error: undefined variable: FOO
+# ERR-NEXT: CHECK-NEXT: bar {{\[\[}}FOO]]
+# ERR-NEXT:                   ^
+
+#--- input.txt
+foo
+bar
+#--- check.txt
+CHECK: foo
+CHECK-NEXT: bar [[FOO]]

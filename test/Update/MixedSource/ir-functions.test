@@ -1,0 +1,73 @@
+## (Sections spell RUN lines as 'RUNX' so that lit does not run them.)
+## A realistic LLVM IR test: the check file is the source IR, with the checks
+## for each function above it. One function's output changed; the checks of
+## the others, the RUN line and the IR itself are untouched.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: %python %S/../../Inputs/rewrite.py replace RUNX: RUN: %t/check.c %t/expected.c
+# RUN: CHECKmate --update %t/check.c --input-file=%t/input.txt
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt
+
+#--- input.txt
+define i32 @add(i32 %x) {
+  %r = add i32 %x, 1
+  ret i32 %r
+}
+
+define i32 @mul(i32 %x) {
+  %r = shl i32 %x, 1
+  ret i32 %r
+}
+
+define void @nop() {
+  ret void
+}
+#--- check.c
+; RUNX: opt -passes=instcombine -S %s | CHECKmate %s
+
+; CHECK: define i32 @add(i32 %x) {
+; CHECK-NEXT: %r = add i32 %x, 1
+; CHECK-NEXT: ret i32 %r
+define i32 @add(i32 %x) {
+  %r = add i32 %x, 1
+  ret i32 %r
+}
+
+; CHECK: define i32 @mul(i32 %x) {
+; CHECK-NEXT: %r = mul i32 %x, 2
+; CHECK-NEXT: ret i32 %r
+define i32 @mul(i32 %x) {
+  %r = mul i32 %x, 2
+  ret i32 %r
+}
+
+; CHECK: define void @nop() {
+; CHECK-NEXT: ret void
+define void @nop() {
+  ret void
+}
+#--- expected.c
+; RUNX: opt -passes=instcombine -S %s | CHECKmate %s
+
+; CHECK: define i32 @add(i32 %x) {
+; CHECK-NEXT: %r = add i32 %x, 1
+; CHECK-NEXT: ret i32 %r
+define i32 @add(i32 %x) {
+  %r = add i32 %x, 1
+  ret i32 %r
+}
+
+; CHECK: define i32 @mul(i32 %x) {
+; CHECK-NEXT: %r = shl i32 %x, 1
+; CHECK-NEXT: ret i32 %r
+define i32 @mul(i32 %x) {
+  %r = mul i32 %x, 2
+  ret i32 %r
+}
+
+; CHECK: define void @nop() {
+; CHECK-NEXT: ret void
+define void @nop() {
+  ret void
+}

@@ -1,0 +1,30 @@
+## When a check is rewritten from its new line, variables are put back:
+##  - A definition comes back if a later kept check uses the variable: that
+##    use tells the new value, and its first whole occurrence in the line
+##    becomes [[NAME:regex]] (if the regex matches the whole value).
+##  - Values of variables used by the old pattern become [[NAME]] again,
+##    wherever they appear as whole words ('%a' is not found in '%a2').
+## Other regexes ({{...}}) are still lost; see regex.test. Here 'add' and
+## 'mul' changed, and 'ret' reveals the new values of S and M.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+define i32 @f(i32 %a) {
+  %sum = add i32 %a, %a2
+  %m = mul i32 %sum, 7
+  ret i32 %m
+}
+#--- check.txt
+; CHECK: define i32 @f(i32 [[X:%[a-z]+]]) {
+; CHECK-NEXT: [[S:%[a-z]+]] = add i32 [[X]], 1
+; CHECK-NEXT: [[M:%.*]] = mul i32 [[S]], 3
+; CHECK-NEXT: ret i32 [[M]]
+#--- expected.txt
+; CHECK: define i32 @f(i32 [[X:%[a-z]+]]) {
+; CHECK-NEXT: [[S:%[a-z]+]] = add i32 [[X]], %a2
+; CHECK-NEXT: [[M:%.*]] = mul i32 [[S]], 7
+; CHECK-NEXT: ret i32 [[M]]

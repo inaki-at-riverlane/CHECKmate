@@ -1,0 +1,26 @@
+## LIMITATION: if the line of a defining check disappears, the check is deleted
+## along with its definition, and later checks that still use the variable are
+## left dangling.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate --update %t/check.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=LOG
+# RUN: diff -u %t/expected.txt %t/check.txt
+
+# LOG: check.txt:3:23: error: undefined variable: S
+# LOG: error: updated '{{.*}}check.txt', but it still fails; please fix it by hand
+
+#--- input.txt
+define i32 @f(i32 %x) {
+  call void @g()
+  ret i32 %x
+}
+#--- check.txt
+CHECK: define i32 @f
+CHECK-NEXT: [[S:%[a-z]+]] = add i32 %x, 1
+CHECK-NEXT: call void @g()
+CHECK-NEXT: ret i32 [[S]]
+#--- expected.txt
+CHECK: define i32 @f
+CHECK-NEXT: call void @g()
+CHECK-NEXT: ret i32 [[S]]

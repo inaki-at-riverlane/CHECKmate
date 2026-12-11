@@ -1,0 +1,38 @@
+## A violated CHECK-NOT is never fixed automatically: deleting it would drop
+## an intended negative assertion.
+##  - If nothing else needs updating, the file is left untouched, the failure
+##    is reported and the exit code is 1.
+##  - If other checks need updating, they are updated, but the file still
+##    fails, and the exit code is 1.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: cp %t/only-not.txt %t/only-not.orig
+# RUN: not CHECKmate --update %t/only-not.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ONLY
+# RUN: diff %t/only-not.orig %t/only-not.txt
+# RUN: not CHECKmate --update %t/mixed.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=MIXED
+# RUN: diff -u %t/mixed-expected.txt %t/mixed.txt
+
+# ONLY: only-not.txt:2:12: error: CHECK-NOT: excluded string found in input
+# ONLY: error: --update cannot fix '{{.*}}only-not.txt'; please fix it by hand
+
+# MIXED: mixed.txt:2:12: error: CHECK-NOT: excluded string found in input
+# MIXED: error: updated '{{.*}}mixed.txt', but it still fails; please fix it by hand
+
+#--- input.txt
+begin
+unreachable
+end 2
+#--- only-not.txt
+CHECK: begin
+CHECK-NOT: unreachable
+CHECK: end
+#--- mixed.txt
+CHECK: begin
+CHECK-NOT: unreachable
+CHECK: end 1
+#--- mixed-expected.txt
+CHECK: begin
+CHECK-NOT: unreachable
+CHECK: end 2

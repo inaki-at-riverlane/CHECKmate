@@ -1,0 +1,35 @@
+## A statement's output disappeared: its check is deleted. A check on a line of
+## its own goes with its line; a check that trails code keeps the code and
+## drops the comment marker. Blank lines and code around are untouched.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.c --input-file=%t/input.txt
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt
+
+#--- input.txt
+call @a
+call @d
+#--- check.c
+void f(void) {
+  // CHECK: call @a
+  a();
+
+  // CHECK-NEXT: call @b
+  b();
+  c();   // CHECK-NEXT: call @c
+
+  // CHECK-NEXT: call @d
+  d();
+}
+#--- expected.c
+void f(void) {
+  // CHECK: call @a
+  a();
+
+  b();
+  c();
+
+  // CHECK-NEXT: call @d
+  d();
+}

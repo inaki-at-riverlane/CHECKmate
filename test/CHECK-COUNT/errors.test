@@ -1,0 +1,99 @@
+## CHECK-COUNT failures, checked against FileCheck's diagnostics. A missing
+## match says which of the n it is, and is reported from the end of the
+## previous one. With n = 1, it is reported as a CHECK.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/bad.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=BAD
+# RUN: not FileCheck --dump-input=never %t/bad.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=BAD
+# RUN: not CHECKmate %t/zero.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ZERO
+# RUN: not FileCheck --dump-input=never %t/zero.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ZERO
+# RUN: not CHECKmate %t/trailing.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=TRAILING
+# RUN: not FileCheck --dump-input=never %t/trailing.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=TRAILING
+# RUN: not CHECKmate %t/too-few.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=TOO-FEW
+# RUN: not FileCheck --dump-input=never %t/too-few.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=TOO-FEW
+# RUN: not CHECKmate %t/none.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NONE
+# RUN: not FileCheck --dump-input=never %t/none.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NONE
+# RUN: not CHECKmate %t/one.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ONE
+# RUN: not FileCheck --dump-input=never %t/one.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ONE
+# RUN: not CHECKmate %t/too-many.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=TOO-MANY
+# RUN: not FileCheck --dump-input=never %t/too-many.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=TOO-MANY
+# RUN: not CHECKmate %t/not.txt --input-file=%t/not-input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NOT
+# RUN: not FileCheck --dump-input=never %t/not.txt --input-file=%t/not-input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NOT
+
+## The count must be a positive integer followed by the ':'. The error points
+## past the digits.
+# BAD:      bad.txt:1:13: error: invalid count in -COUNT specification on prefix 'CHECK'
+# BAD-NEXT: CHECK-COUNT-x: a
+# ZERO:     zero.txt:1:14: error: invalid count in -COUNT specification on prefix 'CHECK'
+# TRAILING: trailing.txt:1:14: error: invalid count in -COUNT specification on prefix 'CHECK'
+
+# TOO-FEW:      too-few.txt:2:16: error: CHECK-COUNT: expected string not found in input (4 out of 5)
+# TOO-FEW-NEXT: CHECK-COUNT-5: write l0
+# TOO-FEW-NEXT: {{^}}               ^
+# TOO-FEW-NEXT: input.txt:4:9: note: scanning from here
+# TOO-FEW-NOT:  error:
+
+# NONE: none.txt:1:16: error: CHECK-COUNT: expected string not found in input (1 out of 2)
+# NONE: input.txt:1:1: note: scanning from here
+
+# ONE: one.txt:2:16: error: CHECK: expected string not found in input
+# ONE: input.txt:4:9: note: scanning from here
+
+## The CHECK-NEXT after it is relative to its last match.
+# TOO-MANY: too-many.txt:3:13: error: CHECK-NEXT: is not on the line after the previous match
+# TOO-MANY: input.txt:5:1: note: 'next' match was here
+# TOO-MANY: input.txt:3:9: note: previous match ended here
+
+## The CHECK-NOT before it covers the text up to its first match.
+# NOT: not.txt:2:12: error: CHECK-NOT: excluded string found in input
+# NOT: not-input.txt:2:1: note: found here
+
+#--- input.txt
+start
+write l0
+write l0
+write l0
+write l1
+#--- bad.txt
+CHECK-COUNT-x: a
+#--- zero.txt
+CHECK-COUNT-0: a
+#--- trailing.txt
+CHECK-COUNT-2x: a
+#--- too-few.txt
+CHECK: start
+CHECK-COUNT-5: write l0
+#--- none.txt
+CHECK-COUNT-2: nothing
+#--- one.txt
+CHECK-COUNT-3: write l0
+CHECK-COUNT-1: write l0
+#--- too-many.txt
+CHECK: start
+CHECK-COUNT-2: write l0
+CHECK-NEXT: write l1
+#--- not-input.txt
+start
+bad
+x
+x
+#--- not.txt
+CHECK: start
+CHECK-NOT: bad
+CHECK-COUNT-2: x

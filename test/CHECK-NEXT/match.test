@@ -1,0 +1,15 @@
+## CHECK-NEXT matches on the line right after the previous match.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+define i32 @f() {
+entry:
+  ret i32 0
+}
+#--- check.txt
+CHECK: define i32 @f()
+CHECK-NEXT: entry:
+CHECK-NEXT: ret i32 0
+CHECK-NEXT: }

@@ -1,0 +1,69 @@
+## A fuzzy pairing may bring at most as many new lines into its group as the
+## group has checks. Short checks pair fuzzily with unrelated lines far away
+## ('- 1' vs '- pqid0: 1' is 66%), and every line in between would get a new
+## check. Past that budget the pairing is dropped and the check is paired
+## positionally instead, so the group keeps its size: only the first lines are
+## checked, like before. Exact pairings have no budget.
+##
+## far: 3 checks; '- 1' would bring 5 new lines (the 6 before it but the one
+##   '- - 0' takes): over budget, dropped.
+## near: 3 checks; '- 1' brings 3 new lines: at the budget, kept.
+## exact: an exact pairing as far away is trusted: the lines in between are new.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/far.txt --input-file=%t/far-input.txt
+# RUN: diff -u %t/far-expected.txt %t/far.txt
+# RUN: CHECKmate %t/far.txt --input-file=%t/far-input.txt
+# RUN: CHECKmate --update %t/near.txt --input-file=%t/near-input.txt
+# RUN: diff -u %t/near-expected.txt %t/near.txt
+# RUN: CHECKmate %t/near.txt --input-file=%t/near-input.txt
+# RUN: CHECKmate --update %t/exact.txt --input-file=%t/far-input.txt
+# RUN: diff -u %t/exact-expected.txt %t/exact.txt
+#--- far-input.txt
+order:
+- [0, 3]
+- [0, 3]
+- [0, 3]
+- [0, 3]
+- [0, 3]
+- [0, 3]
+- pqid0: 1
+#--- far.txt
+CHECK: order:
+CHECK-NEXT: - - 0
+CHECK-NEXT: - 1
+#--- far-expected.txt
+CHECK: order:
+CHECK-NEXT: - [0, 3]
+CHECK-NEXT: - [0, 3]
+#--- near-input.txt
+order:
+- [0, 3]
+- [0, 3]
+- [0, 3]
+- [0, 3]
+- pqid0: 1
+#--- near.txt
+CHECK: order:
+CHECK-NEXT: - - 0
+CHECK-NEXT: - 1
+#--- near-expected.txt
+CHECK: order:
+CHECK-NEXT: - [0, 3]
+CHECK-NEXT: - [0, 3]
+CHECK-NEXT: - [0, 3]
+CHECK-NEXT: - [0, 3]
+CHECK-NEXT: - pqid0: 1
+#--- exact.txt
+CHECK: order:
+CHECK-NEXT: - - 0
+CHECK-NEXT: - pqid0: 1
+#--- exact-expected.txt
+CHECK: order:
+CHECK-NEXT: - [0, 3]
+CHECK-NEXT: - [0, 3]
+CHECK-NEXT: - [0, 3]
+CHECK-NEXT: - [0, 3]
+CHECK-NEXT: - [0, 3]
+CHECK-NEXT: - [0, 3]
+CHECK-NEXT: - pqid0: 1

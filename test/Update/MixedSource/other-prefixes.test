@@ -1,0 +1,29 @@
+## (Sections spell RUN lines as 'RUNX' so that lit does not run them.)
+## Only directives with the selected prefix are updated. Other prefixes, even
+## failing ones, the RUN lines that mention prefixes, and words that merely
+## contain the prefix are left alone.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: %python %S/../../Inputs/rewrite.py replace RUNX: RUN: %t/check.c %t/expected.c
+# RUN: CHECKmate --update %t/check.c --input-file=%t/input.txt --check-prefix=OPT
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt --check-prefix=OPT
+
+#--- input.txt
+x = 2
+#--- check.c
+// RUNX: tool %s | CHECKmate %s --check-prefix=OPT
+// RUNX: tool -O0 %s | CHECKmate %s --check-prefix=CHECK
+// CHECK: x = 0
+// OPT: x = 1
+// NOOPT: x = 1
+// OPT-X: x = 1
+int OPTIONS = 1; // XOPT: x = 1
+#--- expected.c
+// RUNX: tool %s | CHECKmate %s --check-prefix=OPT
+// RUNX: tool -O0 %s | CHECKmate %s --check-prefix=CHECK
+// CHECK: x = 0
+// OPT: x = 2
+// NOOPT: x = 1
+// OPT-X: x = 1
+int OPTIONS = 1; // XOPT: x = 1

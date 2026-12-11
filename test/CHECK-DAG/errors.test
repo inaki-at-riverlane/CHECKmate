@@ -1,0 +1,84 @@
+## CHECK-DAG failures, checked against FileCheck's diagnostics. A failing
+## search is reported from where it last started, which is past the matches
+## it overlapped.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/missing.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=MISSING
+# RUN: not FileCheck --dump-input=never %t/missing.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=MISSING
+# RUN: not CHECKmate %t/overlap.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=OVERLAP
+# RUN: not FileCheck --dump-input=never %t/overlap.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=OVERLAP
+# RUN: not CHECKmate %t/after.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=AFTER
+# RUN: not FileCheck --dump-input=never %t/after.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=AFTER
+# RUN: not CHECKmate %t/not-before.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NOT-BEFORE
+# RUN: not FileCheck --dump-input=never %t/not-before.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NOT-BEFORE
+# RUN: not CHECKmate %t/order.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ORDER
+# RUN: not FileCheck --dump-input=never %t/order.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ORDER
+# RUN: not CHECKmate %t/next-only.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NEXT-ONLY
+# RUN: not FileCheck --dump-input=never %t/next-only.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NEXT-ONLY
+
+# MISSING:      missing.txt:3:12: error: CHECK-DAG: expected string not found in input
+# MISSING-NEXT: CHECK-DAG: @c = global
+# MISSING-NEXT: {{^}}           ^
+# MISSING-NEXT: input.txt:1:6: note: scanning from here
+# MISSING-NOT:  error:
+
+## The only "@a" is taken by the first CHECK-DAG.
+# OVERLAP:      overlap.txt:2:12: error: CHECK-DAG: expected string not found in input
+# OVERLAP:      input.txt:3:3: note: scanning from here
+
+## The CHECK after the group starts after its last match, @a.
+# AFTER:      after.txt:3:8: error: CHECK: expected string not found in input
+# AFTER:      input.txt:3:3: note: scanning from here
+
+## A CHECK-NOT before a group covers up to the group's earliest match, @b,
+## not its first one.
+# NOT-BEFORE:      not-before.txt:1:12: error: CHECK-NOT: excluded string found in input
+# NOT-BEFORE:      input.txt:1:1: note: found here
+# NOT-BEFORE-NOT:  error:
+
+## A CHECK-NOT ends a group: the next one starts after it.
+# ORDER:      order.txt:3:12: error: CHECK-DAG: expected string not found in input
+# ORDER:      input.txt:3:3: note: scanning from here
+
+## CHECK-DAG does not count as a previous match.
+# NEXT-ONLY: next-only.txt:2:1: error: found 'CHECK-NEXT' without previous 'CHECK: line
+
+#--- input.txt
+start
+@b = global i32 1
+@a = global i32 0
+end
+#--- missing.txt
+CHECK: start
+CHECK-DAG: @a = global
+CHECK-DAG: @c = global
+#--- overlap.txt
+CHECK-DAG: @a
+CHECK-DAG: @a
+#--- after.txt
+CHECK-DAG: @a
+CHECK-DAG: @b
+CHECK: @b
+#--- not-before.txt
+CHECK-NOT: {{start|@b}}
+CHECK-DAG: @a
+CHECK-DAG: @b
+#--- order.txt
+CHECK-DAG: @a
+CHECK-NOT: nothing
+CHECK-DAG: @b
+#--- next-only.txt
+CHECK-DAG: @a
+CHECK-NEXT: end

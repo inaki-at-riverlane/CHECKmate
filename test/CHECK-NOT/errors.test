@@ -1,0 +1,28 @@
+## CHECK-NOT misuses.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/empty.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=EMPTY
+# RUN: not CHECKmate %t/next.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NEXT
+# RUN: not CHECKmate %t/undefined.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=UNDEFINED
+
+# EMPTY: empty.txt:2:11: error: found empty check string with prefix 'CHECK:'
+## CHECK-NOT does not count as a previous match.
+# NEXT: next.txt:2:1: error: found 'CHECK-NEXT' without previous 'CHECK: line
+# UNDEFINED: undefined.txt:2:14: error: undefined variable: X
+
+#--- input.txt
+a
+b
+#--- empty.txt
+CHECK: a
+CHECK-NOT:
+#--- next.txt
+CHECK-NOT: x
+CHECK-NEXT: a
+#--- undefined.txt
+CHECK: a
+CHECK-NOT: [[X]]
+CHECK: b

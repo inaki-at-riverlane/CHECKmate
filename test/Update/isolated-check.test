@@ -1,0 +1,23 @@
+## A lone CHECK whose line changed a little is rewritten from the most similar
+## line. LIMITATION: if it changed beyond recognition, there is no neighbour to
+## pair it positionally, so the check is silently deleted.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+first
+the answer is 43
+second
+ret void
+#--- check.txt
+CHECK: first
+CHECK: the answer is 42
+CHECK: second
+CHECK: ret i32 0
+#--- expected.txt
+CHECK: first
+CHECK: the answer is 43
+CHECK: second

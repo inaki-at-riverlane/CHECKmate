@@ -1,0 +1,34 @@
+## Checks right above the statements they describe. A statement was added
+## between two others: its check is inserted right above the check of the
+## next statement (copying that check's indentation and comment marker), so it
+## sits after the previous statement, where the new code most likely is.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.c --input-file=%t/input.txt
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt
+
+#--- input.txt
+call @a
+call @b
+call @c
+ret
+#--- check.c
+void f(void) {
+  // CHECK: call @a
+  a();
+    // CHECK-NEXT: call @c
+    c();
+  // CHECK-NEXT: ret
+  return;
+}
+#--- expected.c
+void f(void) {
+  // CHECK: call @a
+  a();
+    // CHECK-NEXT: call @b
+    // CHECK-NEXT: call @c
+    c();
+  // CHECK-NEXT: ret
+  return;
+}

@@ -1,0 +1,37 @@
+## Each CHECK starts a new block. A change in one block leaves the others
+## verbatim, and a block whose lines are all gone is deleted entirely.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+define void @a() {
+  ret void
+}
+define void @c() {
+  call void @x()
+  call void @y()
+  ret void
+}
+#--- check.txt
+; CHECK: define void @a() {
+; CHECK-NEXT:    ret void
+
+; CHECK: define void @b() {
+; CHECK-NEXT: %0 = load ptr, ptr null
+; CHECK-NEXT: unreachable
+
+; CHECK: define void @c() {
+; CHECK-NEXT: call void @x()
+; CHECK-NEXT: ret void
+#--- expected.txt
+; CHECK: define void @a() {
+; CHECK-NEXT:    ret void
+
+
+; CHECK: define void @c() {
+; CHECK-NEXT: call void @x()
+; CHECK-NEXT: call void @y()
+; CHECK-NEXT: ret void

@@ -1,0 +1,89 @@
+## Some check files mirror the indentation of the input in the spacing after
+## the ':' (YAML, typically). When a group does, rewritten and new checks get
+## the spacing that mirrors their line: the offset between spacing and
+## indentation is taken from the group's exact pairings. Otherwise rewritten
+## checks keep their spacing and new checks get one space.
+##
+## yaml: the CHECK-NEXTs mirror with one space (offset 1). The CHECK is aligned
+##   with them instead, so it does not count. '- 1' is rewritten from 7 spaces
+##   to 5, and the new line gets 5 too.
+## first-only: only the CHECK paired exactly, so it gives the offset
+##   (3 - 2 = 1). The CHECK-NEXTs vary in spacing, which is what tells this
+##   from the aligned style. (The third row stays unchecked: the group keeps
+##   its size.)
+## aligned: patterns aligned under a padded CHECK, with no mirroring. Only the
+##   CHECK pairs exactly, but the CHECK-NEXTs all have one space, so they keep
+##   it, rather than getting 6 + their indentation.
+## inconsistent: the exact pairings disagree ('c' has offset 1, 'x' 3): no
+##   mirroring, so the new line gets one space.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/yaml.txt --input-file=%t/yaml-input.txt
+# RUN: diff -u %t/yaml-expected.txt %t/yaml.txt
+# RUN: CHECKmate %t/yaml.txt --input-file=%t/yaml-input.txt
+# RUN: CHECKmate --update %t/first-only.txt --input-file=%t/first-only-input.txt
+# RUN: diff -u %t/first-only-expected.txt %t/first-only.txt
+# RUN: CHECKmate --update %t/aligned.txt --input-file=%t/aligned-input.txt
+# RUN: diff -u %t/aligned-expected.txt %t/aligned.txt
+# RUN: CHECKmate --update %t/inconsistent.txt --input-file=%t/inconsistent-input.txt
+# RUN: diff -u %t/inconsistent-expected.txt %t/inconsistent.txt
+#--- yaml-input.txt
+windows:
+  - id: 1
+    alive: [1, 2]
+    extra: true
+    more: false
+  - id: 2
+#--- yaml.txt
+# CHECK:      windows:
+# CHECK-NEXT:   - id: 1
+# CHECK-NEXT:     alive: [1]
+# CHECK-NEXT:       - 1
+# CHECK-NEXT:   - id: 2
+#--- yaml-expected.txt
+# CHECK:      windows:
+# CHECK-NEXT:   - id: 1
+# CHECK-NEXT:     alive: [1, 2]
+# CHECK-NEXT:     extra: true
+# CHECK-NEXT:     more: false
+# CHECK-NEXT:   - id: 2
+#--- first-only-input.txt
+  order:
+  - [0, 4]
+  - [0, 4]
+  - [0, 4]
+#--- first-only.txt
+#      CHECK:   order:
+# CHECK-NEXT:   - - 0
+# CHECK-NEXT:     - 3
+#--- first-only-expected.txt
+#      CHECK:   order:
+# CHECK-NEXT:   - [0, 4]
+# CHECK-NEXT:   - [0, 4]
+#--- aligned-input.txt
+define void @f() {
+entry1:
+  ret i32 1
+}
+#--- aligned.txt
+; CHECK:      define void @f() {
+; CHECK-NEXT: entry0:
+; CHECK-NEXT: ret i32 0
+#--- aligned-expected.txt
+; CHECK:      define void @f() {
+; CHECK-NEXT: entry1:
+; CHECK-NEXT: ret i32 1
+#--- inconsistent-input.txt
+a
+c
+new
+x
+#--- inconsistent.txt
+# CHECK: a
+# CHECK-NEXT: c
+# CHECK-NEXT:   x
+#--- inconsistent-expected.txt
+# CHECK: a
+# CHECK-NEXT: c
+# CHECK-NEXT: new
+# CHECK-NEXT:   x

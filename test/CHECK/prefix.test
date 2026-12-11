@@ -1,0 +1,21 @@
+## Directives are only recognised when the prefix starts a word, and
+## --check-prefix selects a different prefix.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt --check-prefix=FOO
+# RUN: not CHECKmate %t/check.txt --input-file=%t/input.txt \
+# RUN:   --check-prefix=BAR 2>&1 | FileCheck %s --check-prefix=BAR
+
+## MYCHECK and CHECKS are not CHECK directives: if they were, they would fail.
+# BAR: check.txt:4:6: error: BAR: expected string not found in input
+
+#--- input.txt
+hello
+world
+#--- check.txt
+CHECK: hello
+MYCHECK: nope
+CHECKS: nope
+BAR: nope
+// FOO: world

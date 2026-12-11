@@ -1,0 +1,32 @@
+## Checks right above the statements they describe. Statements changed, a
+## little (fuzzy pairing) or beyond recognition (positional pairing, since the
+## check sits between two kept ones): either way each check is rewritten in
+## place, above its statement. The code is never touched.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.c --input-file=%t/input.txt
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt
+
+#--- input.txt
+call @a(i32 1)
+store i32 7, ptr @g
+call @c
+#--- check.c
+void f(void) {
+  // CHECK: call @a(i32 0)
+  a(0);
+  // CHECK-NEXT: load i8 %q
+  use(g);
+  // CHECK-NEXT: call @c
+  c();
+}
+#--- expected.c
+void f(void) {
+  // CHECK: call @a(i32 1)
+  a(0);
+  // CHECK-NEXT: store i32 7, ptr @g
+  use(g);
+  // CHECK-NEXT: call @c
+  c();
+}

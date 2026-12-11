@@ -1,0 +1,33 @@
+## Between two kept checks, old checks that no longer match take the new lines
+## in order, in place; extra new lines get new checks above the next kept
+## check. LIMITATION: this cannot tell a changed statement from a removed one
+## plus an added one. Here b() was removed and a store and a load were added:
+## the check above b() is rewritten to describe the store, so it now sits
+## above the wrong code. (The new lines are too different from 'call @b' for a
+## fuzzy pairing; this is positional pairing at work.)
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.c --input-file=%t/input.txt
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt
+
+#--- input.txt
+call @a
+store i32 1, ptr @p
+load i32, ptr @q
+call @c
+#--- check.c
+// CHECK: call @a
+a();
+// CHECK-NEXT: call @b
+b();
+// CHECK-NEXT: call @c
+c();
+#--- expected.c
+// CHECK: call @a
+a();
+// CHECK-NEXT: store i32 1, ptr @p
+b();
+// CHECK-NEXT: load i32, ptr @q
+// CHECK-NEXT: call @c
+c();

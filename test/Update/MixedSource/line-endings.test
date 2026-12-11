@@ -1,0 +1,30 @@
+## CRLF line endings are kept, including on new check lines, which take the
+## line ending of the line they are inserted before. A file without a final
+## newline does not gain one.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: %python %S/../../Inputs/rewrite.py crlf %t/crlf.c %t/crlf-expected.c
+# RUN: CHECKmate --update %t/crlf.c --input-file=%t/input.txt
+# RUN: diff %t/crlf-expected.c %t/crlf.c
+# RUN: %python %S/../../Inputs/rewrite.py no-final %t/no-final.c %t/no-final-expected.c
+# RUN: CHECKmate --update %t/no-final.c --input-file=%t/input.txt
+# RUN: diff %t/no-final-expected.c %t/no-final.c
+
+#--- input.txt
+a
+b
+c 1
+#--- crlf.c
+int x; // CHECK: a
+// CHECK-NEXT: c 0
+#--- crlf-expected.c
+int x; // CHECK: a
+// CHECK-NEXT: b
+// CHECK-NEXT: c 1
+#--- no-final.c
+// CHECK: a
+// CHECK-NEXT: c 0
+#--- no-final-expected.c
+// CHECK: a
+// CHECK-NEXT: b
+// CHECK-NEXT: c 1

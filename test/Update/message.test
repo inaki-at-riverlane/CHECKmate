@@ -1,0 +1,12 @@
+## A successful update says so and exits with 0.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=LOG
+
+# LOG: note: updated '{{.*}}check.txt'
+
+#--- input.txt
+foo 2
+#--- check.txt
+CHECK: foo 1

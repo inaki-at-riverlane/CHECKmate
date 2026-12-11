@@ -1,0 +1,21 @@
+## CHECK-EMPTY matches an empty line right after the line of the previous
+## match, wherever on that line the previous match ended. Like in FileCheck,
+## an input that ends with a newline has an empty line after it.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/eof.txt --input-file=%t/input.txt
+
+#--- input.txt
+a b c
+
+
+d
+#--- check.txt
+CHECK: b
+CHECK-EMPTY:
+CHECK-EMPTY:
+CHECK-NEXT: d
+#--- eof.txt
+CHECK: d
+CHECK-EMPTY:

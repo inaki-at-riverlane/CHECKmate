@@ -1,0 +1,273 @@
+## A CHECK-COUNT-<n> describes a run of lines: when the run changes, n
+## follows it. Like any exact pairing, a CHECK-COUNT that still matches is kept
+## as it is. FileCheck must accept every result.
+##
+## more: both runs grew, as in dftools' pre_experiment blocks: the counts grow,
+##   and the CHECK-NEXTs after them still follow the runs.
+## fewer: the second run shrank.
+## gone: the CHECK-NEXT before the second CHECK-COUNT takes the only
+##   'write l1' left. The CHECK-COUNT is deleted (a count cannot be 0), and the
+##   CHECK-NEXT after it stays a CHECK-NEXT, now after the line before it.
+## changed: every line of the first run changed: the CHECK-COUNT is rewritten
+##   from them, and covers all of them. The CHECK-NEXT 'write l1' keeps its
+##   line rather than lose it to the run.
+## kept: the CHECK-COUNT still matches 3 times before the next check ('b' in
+##   between stays unchecked, as before): kept, though the update rewrites the
+##   check after it.
+## same-line: like in FileCheck, the matches start on the line of the previous
+##   check: kept.
+## alone: one more 'a' than the count, but no CHECK-NEXT follows the
+##   CHECK-COUNT: kept, and the extra line stays unchecked.
+## gap: like in FileCheck, the CHECK-COUNT starts at the first 'a' after the
+##   previous check; only that one is in its run, so n becomes 1. The 'b'
+##   before it stays unchecked, as with any CHECK.
+## after: the CHECK after the CHECK-COUNT takes a line after its run, so
+##   that the CHECK-COUNT keeps its 2 matches. It is kept.
+## LIMITATION: new lines never get a CHECK-COUNT of their own, even a run of
+##   equal ones: each gets a CHECK-NEXT.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/more.txt --input-file=%t/more-input.txt
+# RUN: diff -u %t/more-expected.txt %t/more.txt
+# RUN: FileCheck %t/more.txt --input-file=%t/more-input.txt
+# RUN: CHECKmate --update %t/fewer.txt --input-file=%t/fewer-input.txt
+# RUN: diff -u %t/fewer-expected.txt %t/fewer.txt
+# RUN: FileCheck %t/fewer.txt --input-file=%t/fewer-input.txt
+# RUN: CHECKmate --update %t/gone.txt --input-file=%t/gone-input.txt
+# RUN: diff -u %t/gone-expected.txt %t/gone.txt
+# RUN: FileCheck %t/gone.txt --input-file=%t/gone-input.txt
+# RUN: CHECKmate --update %t/changed.txt --input-file=%t/changed-input.txt
+# RUN: diff -u %t/changed-expected.txt %t/changed.txt
+# RUN: FileCheck %t/changed.txt --input-file=%t/changed-input.txt
+# RUN: CHECKmate --update %t/kept.txt --input-file=%t/kept-input.txt
+# RUN: diff -u %t/kept-expected.txt %t/kept.txt
+# RUN: FileCheck %t/kept.txt --input-file=%t/kept-input.txt
+# RUN: CHECKmate --update %t/same-line.txt --input-file=%t/same-line-input.txt
+# RUN: diff -u %t/same-line-expected.txt %t/same-line.txt
+# RUN: FileCheck %t/same-line.txt --input-file=%t/same-line-input.txt
+# RUN: CHECKmate --update %t/alone.txt --input-file=%t/alone-input.txt
+# RUN: diff -u %t/alone-expected.txt %t/alone.txt
+# RUN: FileCheck %t/alone.txt --input-file=%t/alone-input.txt
+# RUN: CHECKmate --update %t/gap.txt --input-file=%t/gap-input.txt
+# RUN: diff -u %t/gap-expected.txt %t/gap.txt
+# RUN: FileCheck %t/gap.txt --input-file=%t/gap-input.txt
+# RUN: CHECKmate --update %t/after.txt --input-file=%t/after-input.txt
+# RUN: diff -u %t/after-expected.txt %t/after.txt
+# RUN: FileCheck %t/after.txt --input-file=%t/after-input.txt
+# RUN: CHECKmate --update %t/new-run.txt --input-file=%t/new-run-input.txt
+# RUN: diff -u %t/new-run-expected.txt %t/new-run.txt
+# RUN: FileCheck %t/new-run.txt --input-file=%t/new-run-input.txt
+#--- more-input.txt
+module {
+  pre {
+    write l0
+    write l0
+    write l0
+    write l0
+    write l0
+    write l1
+    write l1
+    write l1
+    write l1
+    csr x
+  }
+}
+#--- more.txt
+# CHECK: module {
+# CHECK-NEXT:   pre {
+# CHECK-NEXT:     write l0
+# CHECK-COUNT-2: write l0
+# CHECK-NEXT:     write l1
+# CHECK-COUNT-2: write l1
+# CHECK-NEXT:     csr x
+# CHECK-NEXT:   }
+#--- more-expected.txt
+# CHECK: module {
+# CHECK-NEXT:   pre {
+# CHECK-NEXT:     write l0
+# CHECK-COUNT-4: write l0
+# CHECK-NEXT:     write l1
+# CHECK-COUNT-3: write l1
+# CHECK-NEXT:     csr x
+# CHECK-NEXT:   }
+#--- fewer-input.txt
+module {
+  pre {
+    write l0
+    write l0
+    write l0
+    write l1
+    write l1
+    csr x
+  }
+}
+#--- fewer.txt
+# CHECK: module {
+# CHECK-NEXT:   pre {
+# CHECK-NEXT:     write l0
+# CHECK-COUNT-2: write l0
+# CHECK-NEXT:     write l1
+# CHECK-COUNT-2: write l1
+# CHECK-NEXT:     csr x
+# CHECK-NEXT:   }
+#--- fewer-expected.txt
+# CHECK: module {
+# CHECK-NEXT:   pre {
+# CHECK-NEXT:     write l0
+# CHECK-COUNT-2: write l0
+# CHECK-NEXT:     write l1
+# CHECK-COUNT-1: write l1
+# CHECK-NEXT:     csr x
+# CHECK-NEXT:   }
+#--- gone-input.txt
+module {
+  pre {
+    write l0
+    write l0
+    write l1
+    csr x
+  }
+}
+#--- gone.txt
+# CHECK: module {
+# CHECK-NEXT:   pre {
+# CHECK-NEXT:     write l0
+# CHECK-COUNT-2: write l0
+# CHECK-NEXT:     write l1
+# CHECK-COUNT-2: write l1
+# CHECK-NEXT:     csr x
+# CHECK-NEXT:   }
+#--- gone-expected.txt
+# CHECK: module {
+# CHECK-NEXT:   pre {
+# CHECK-NEXT:     write l0
+# CHECK-COUNT-1: write l0
+# CHECK-NEXT:     write l1
+# CHECK-NEXT:     csr x
+# CHECK-NEXT:   }
+#--- changed-input.txt
+module {
+  pre {
+    write l9
+    write l9
+    write l9
+    write l9
+    write l9
+    write l1
+    write l1
+    write l1
+    csr x
+  }
+}
+#--- changed.txt
+# CHECK: module {
+# CHECK-NEXT:   pre {
+# CHECK-NEXT:     write l7
+# CHECK-COUNT-2: write l7
+# CHECK-NEXT:     write l1
+# CHECK-COUNT-2: write l1
+# CHECK-NEXT:     csr x
+# CHECK-NEXT:   }
+#--- changed-expected.txt
+# CHECK: module {
+# CHECK-NEXT:   pre {
+# CHECK-NEXT:     write l9
+# CHECK-COUNT-4: write l9
+# CHECK-NEXT:     write l1
+# CHECK-COUNT-2: write l1
+# CHECK-NEXT:     csr x
+# CHECK-NEXT:   }
+#--- kept-input.txt
+start
+a
+b
+a
+a
+end 1
+#--- kept.txt
+CHECK: start
+CHECK-COUNT-3: a
+CHECK-NEXT: end 0
+#--- kept-expected.txt
+CHECK: start
+CHECK-COUNT-3: a
+CHECK-NEXT: end 1
+#--- same-line-input.txt
+x a a a
+b
+a
+end 1
+#--- same-line.txt
+CHECK: x
+CHECK-COUNT-4: a
+CHECK-NEXT: end 0
+#--- same-line-expected.txt
+CHECK: x
+CHECK-COUNT-4: a
+CHECK-NEXT: end 1
+#--- alone-input.txt
+start
+a
+a
+a
+a
+end 1
+#--- alone.txt
+CHECK: start
+CHECK-COUNT-3: a
+CHECK: end 0
+#--- alone-expected.txt
+CHECK: start
+CHECK-COUNT-3: a
+CHECK: end 1
+#--- gap-input.txt
+start
+a
+b
+a
+end 1
+#--- gap.txt
+CHECK: start
+CHECK-NEXT: a
+CHECK-COUNT-2: a
+CHECK-NEXT: end 0
+#--- gap-expected.txt
+CHECK: start
+CHECK-NEXT: a
+CHECK-COUNT-1: a
+CHECK-NEXT: end 1
+#--- after-input.txt
+a
+a
+a
+a
+end 1
+#--- after.txt
+CHECK-COUNT-2: a
+CHECK: a
+CHECK: end 0
+#--- after-expected.txt
+CHECK-COUNT-2: a
+CHECK: a
+CHECK: end 1
+#--- new-run-input.txt
+start
+a
+a
+b
+a
+a
+end
+#--- new-run.txt
+CHECK: start
+CHECK-NEXT: a
+CHECK-COUNT-1: a
+CHECK-NEXT: end
+#--- new-run-expected.txt
+CHECK: start
+CHECK-NEXT: a
+CHECK-COUNT-1: a
+CHECK-NEXT: b
+CHECK-NEXT: a
+CHECK-NEXT: a
+CHECK-NEXT: end

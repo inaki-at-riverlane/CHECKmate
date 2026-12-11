@@ -1,0 +1,37 @@
+## --update only edits check lines; every other byte of the file is kept: code,
+## comments, tabs, trailing spaces and blank lines. The file is written in
+## place, so its permissions, symlinks and hard links are preserved.
+
+# RUN: rm -rf %t && split-file --no-leading-lines %s %t
+# RUN: chmod 754 %t/check.c
+# RUN: ln -s check.c %t/symlink.c
+# RUN: ln %t/check.c %t/hardlink.c
+# RUN: CHECKmate --update %t/symlink.c --input-file=%t/input.txt
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: diff -u %t/expected.c %t/hardlink.c
+# RUN: test -L %t/symlink.c
+# RUN: test -x %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt
+
+#--- input.txt
+a
+b2
+c
+#--- check.c
+// A comment that mentions CHECK without a colon.   
+int main() {	
+  // CHECK: a
+  // CHECK-NEXT: b1
+
+	return 0;   // odd    spacing
+  // CHECK-NEXT: c
+}
+#--- expected.c
+// A comment that mentions CHECK without a colon.   
+int main() {	
+  // CHECK: a
+  // CHECK-NEXT: b2
+
+	return 0;   // odd    spacing
+  // CHECK-NEXT: c
+}

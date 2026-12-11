@@ -1,0 +1,40 @@
+## A CHECK that does not match the remaining input is an error. The search
+## starts right after the previous match, so out of order checks also fail.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/missing.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=MISSING
+# RUN: not CHECKmate %t/order.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ORDER
+# RUN: not CHECKmate %t/same-line.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=SAME
+
+# MISSING:      missing.txt:2:8: error: CHECK: expected string not found in input
+# MISSING-NEXT: CHECK: nope
+# MISSING-NEXT: ^
+# MISSING-NEXT: input.txt:1:4: note: scanning from here
+# MISSING-NEXT: foo bar
+# MISSING-NEXT:    ^
+
+# ORDER:      order.txt:2:8: error: CHECK: expected string not found in input
+# ORDER-NEXT: CHECK: foo
+# ORDER-NEXT: ^
+# ORDER-NEXT: input.txt:2:4: note: scanning from here
+
+# SAME:      same-line.txt:2:8: error: CHECK: expected string not found in input
+# SAME-NEXT: CHECK: foo
+# SAME-NEXT: ^
+# SAME-NEXT: input.txt:1:8: note: scanning from here
+
+#--- input.txt
+foo bar
+baz
+#--- missing.txt
+CHECK: foo
+CHECK: nope
+#--- order.txt
+CHECK: baz
+CHECK: foo
+#--- same-line.txt
+CHECK: bar
+CHECK: foo

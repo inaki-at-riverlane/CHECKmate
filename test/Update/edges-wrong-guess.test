@@ -1,0 +1,24 @@
+## LIMITATION: positional pairing guesses wrong when an edge line was removed
+## rather than changed. The check grabs whatever line now sits next to the
+## block, here the first line of the next function and a stray preceding line.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+; preceding noise
+entry:
+  ret void
+define void @g() {
+#--- check.txt
+; CHECK: define void @f() {
+; CHECK-NEXT: entry:
+; CHECK-NEXT: ret void
+; CHECK-NEXT: }
+#--- expected.txt
+; CHECK: ; preceding noise
+; CHECK-NEXT: entry:
+; CHECK-NEXT: ret void
+; CHECK-NEXT: define void @g() {

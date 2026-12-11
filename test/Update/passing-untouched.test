@@ -1,0 +1,19 @@
+## If the checks already pass, --update does not touch the check file, prints
+## nothing, and succeeds; even if the input has new lines that the checks skip
+## over and even if the checks are formatted unusually.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: cp %t/check.txt %t/original.txt
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt 2>&1 | count 0
+# RUN: diff %t/original.txt %t/check.txt
+
+#--- input.txt
+define void @f() {
+  call void @new()
+entry:
+  ret void
+}
+#--- check.txt
+;CHECK:define void @f
+;   CHECK:     entry:   
+;   CHECK-NEXT:ret   {{.*}}

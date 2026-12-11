@@ -1,0 +1,35 @@
+## Problems with the check file or the input file are reported with exit code 2.
+
+# RUN: split-file --no-leading-lines %s %t
+
+# RUN: not CHECKmate %t/empty-pattern.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=EMPTY-PATTERN
+# EMPTY-PATTERN: empty-pattern.txt:1:7: error: found empty check string with prefix 'CHECK:'
+
+# RUN: not CHECKmate %t/no-checks.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NO-CHECKS
+# NO-CHECKS: error: no check strings found with prefix 'CHECK:'
+
+# RUN: not CHECKmate %t/check.txt --input-file=%t/empty.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=EMPTY-INPUT
+# EMPTY-INPUT: error: '{{.*}}empty.txt' is empty.
+
+# RUN: not CHECKmate %t/does-not-exist.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NO-CHECK-FILE
+# NO-CHECK-FILE: error: could not open check file '{{.*}}does-not-exist.txt'
+
+# RUN: not CHECKmate %t/check.txt --input-file=%t/does-not-exist.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NO-INPUT-FILE
+# NO-INPUT-FILE: error: could not open input file '{{.*}}does-not-exist.txt'
+
+#--- input.txt
+foo
+#--- empty.txt
+#--- check.txt
+CHECK: foo
+#--- empty-pattern.txt
+CHECK:
+#--- no-checks.txt
+nothing to see here
+#--- failing.txt
+CHECK: bar

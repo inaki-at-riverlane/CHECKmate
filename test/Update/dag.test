@@ -1,0 +1,170 @@
+## CHECK-DAGs match in any order, so they are paired apart from the other
+## checks: within the lines between the paired checks around them, each takes
+## the line it still matches or else the most similar free one, and is
+## rewritten from it. A CHECK-DAG with no line is deleted.
+##
+## changed: @a changed; it is rewritten where it is, not moved.
+## swapped: both changed; each takes the line most similar to it.
+## removed: @a is gone and nothing resembles it: deleted.
+## protected: the lines the CHECK-DAGs still match are not given to the
+##   unpaired CHECK-NEXT before them, which is deleted (@b comes first in the
+##   input, though not in the check file).
+## next: a CHECK-NEXT after CHECK-DAGs stays a CHECK-NEXT.
+## overlap: two identical CHECK-DAGs cannot share a match, so the second one
+##   takes the other line.
+## variables: the definition is kept.
+## LIMITATION: new lines between the surrounding checks get no CHECK-DAG
+##   (they are not all meant to be checked), so the new @c goes unchecked.
+## LIMITATION: when CHECK-DAGs on either side of a CHECK-NOT swap order, the
+##   check lines would have to be moved; --update cannot fix it.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/changed.txt --input-file=%t/changed-input.txt
+# RUN: diff -u %t/changed-expected.txt %t/changed.txt
+# RUN: CHECKmate --update %t/swapped.txt --input-file=%t/swapped-input.txt
+# RUN: diff -u %t/swapped-expected.txt %t/swapped.txt
+# RUN: CHECKmate --update %t/removed.txt --input-file=%t/removed-input.txt
+# RUN: diff -u %t/removed-expected.txt %t/removed.txt
+# RUN: CHECKmate --update %t/protected.txt --input-file=%t/protected-input.txt
+# RUN: diff -u %t/protected-expected.txt %t/protected.txt
+# RUN: CHECKmate --update %t/next.txt --input-file=%t/next-input.txt
+# RUN: diff -u %t/next-expected.txt %t/next.txt
+# RUN: CHECKmate --update %t/overlap.txt --input-file=%t/overlap-input.txt
+# RUN: diff -u %t/overlap-expected.txt %t/overlap.txt
+# RUN: CHECKmate --update %t/variables.txt --input-file=%t/variables-input.txt
+# RUN: diff -u %t/variables-expected.txt %t/variables.txt
+# RUN: CHECKmate --update %t/new.txt --input-file=%t/new-input.txt
+# RUN: diff -u %t/new-expected.txt %t/new.txt
+# RUN: cp %t/order.txt %t/order.orig
+# RUN: not CHECKmate --update %t/order.txt --input-file=%t/order-input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ORDER
+# RUN: diff %t/order.orig %t/order.txt
+
+# ORDER: error: --update cannot fix '{{.*}}order.txt'; please fix it by hand
+
+#--- changed-input.txt
+start
+@b = global i32 1
+@a = global i32 5
+end
+#--- changed.txt
+CHECK: start
+CHECK-DAG: @a = global i32 0
+CHECK-DAG: @b = global i32 1
+CHECK: end
+#--- changed-expected.txt
+CHECK: start
+CHECK-DAG: @a = global i32 5
+CHECK-DAG: @b = global i32 1
+CHECK: end
+#--- swapped-input.txt
+start
+@b = global i32 7
+@a = global i32 9
+end
+#--- swapped.txt
+CHECK: start
+CHECK-DAG: @a = global i32 0
+CHECK-DAG: @b = global i32 1
+CHECK: end
+#--- swapped-expected.txt
+CHECK: start
+CHECK-DAG: @a = global i32 9
+CHECK-DAG: @b = global i32 7
+CHECK: end
+#--- removed-input.txt
+start
+@b = global i32 1
+other stuff
+end
+#--- removed.txt
+CHECK: start
+CHECK-DAG: @a = global i32 0
+CHECK-DAG: @b = global i32 1
+CHECK: end
+#--- removed-expected.txt
+CHECK: start
+CHECK-DAG: @b = global i32 1
+CHECK: end
+#--- protected-input.txt
+start
+new1
+@b = global i32 1
+@a = global i32 0
+end
+#--- protected.txt
+CHECK: start
+CHECK-NEXT: old1
+CHECK-NEXT: old2
+CHECK-DAG: @a = global i32 0
+CHECK-DAG: @b = global i32 1
+CHECK: end
+#--- protected-expected.txt
+CHECK: start
+CHECK-NEXT: new1
+CHECK-DAG: @a = global i32 0
+CHECK-DAG: @b = global i32 1
+CHECK: end
+#--- next-input.txt
+start
+a
+b
+c 1
+#--- next.txt
+CHECK: start
+CHECK-DAG: b
+CHECK-DAG: a
+CHECK-NEXT: c 0
+#--- next-expected.txt
+CHECK: start
+CHECK-DAG: b
+CHECK-DAG: a
+CHECK-NEXT: c 1
+#--- overlap-input.txt
+s
+a 1
+a 2
+e
+#--- overlap.txt
+CHECK: s
+CHECK-DAG: a 1
+CHECK-DAG: a 1
+CHECK: e
+#--- overlap-expected.txt
+CHECK: s
+CHECK-DAG: a 1
+CHECK-DAG: a 2
+CHECK: e
+#--- variables-input.txt
+use @foo
+@foo = global i32 1
+#--- variables.txt
+CHECK-DAG: [[A:@[a-z]+]] = global i32 0
+CHECK-DAG: use [[A]]
+#--- variables-expected.txt
+CHECK-DAG: [[A:@[a-z]+]] = global i32 1
+CHECK-DAG: use [[A]]
+#--- new-input.txt
+start
+@c = global i32 2
+@a = global i32 5
+end
+#--- new.txt
+CHECK: start
+CHECK-DAG: @a = global i32 0
+CHECK: end
+#--- new-expected.txt
+CHECK: start
+CHECK-DAG: @a = global i32 5
+CHECK: end
+#--- order-input.txt
+start
+b
+a
+end
+#--- order.txt
+CHECK: start
+CHECK-DAG: a
+CHECK-NOT: bad
+CHECK-DAG: b
+CHECK: end

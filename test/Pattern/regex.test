@@ -1,0 +1,23 @@
+## Text inside {{...}} is a regular expression; everything else is literal.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+# RUN: not CHECKmate %t/literal.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=LITERAL
+# RUN: not CHECKmate %t/unterminated.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=UNTERMINATED
+
+# LITERAL: literal.txt:2:8: error: CHECK: expected string not found in input
+# UNTERMINATED: unterminated.txt:1:8: error: found start of regex string with no end '}}'
+
+#--- input.txt
+%add = add nsw i32 %x, 1
+a.c (x|y) [z]
+#--- check.txt
+CHECK: {{%[a-z]+}} = add nsw i32 {{%x|%y}}, {{[0-9]+}}
+CHECK-NEXT: a.c (x|y) [z]
+#--- literal.txt
+## As a regex, this would match the 'z' in the input.
+CHECK: [z]+
+#--- unterminated.txt
+CHECK: {{abc

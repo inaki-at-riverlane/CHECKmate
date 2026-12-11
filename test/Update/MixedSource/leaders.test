@@ -1,0 +1,27 @@
+## Unusual spellings around the prefix are kept as written: no space after the
+## comment marker or after the colon, tabs, and mixed markers in one block.
+## Rewritten checks keep their own spacing; new checks copy the text before
+## the prefix of the next check and always put one space after the colon.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.c --input-file=%t/input.txt
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt
+
+#--- input.txt
+a
+b
+c 1
+d
+e
+#--- check.c
+//CHECK:a
+#	CHECK-NEXT:c 0
+!!CHECK-NEXT:	d
+;   CHECK-NEXT:  e
+#--- expected.c
+//CHECK:a
+#	CHECK-NEXT: b
+#	CHECK-NEXT:c 1
+!!CHECK-NEXT:	d
+;   CHECK-NEXT:  e

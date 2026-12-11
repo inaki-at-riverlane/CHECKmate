@@ -1,0 +1,68 @@
+## CHECK-COUNT-<n> is a CHECK that matches n times, each match after the
+## previous one: on the next lines, further down, or on the same line. What
+## follows starts after its last match. Every case runs through FileCheck too,
+## which must agree.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate %t/run.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/run.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/gaps.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/gaps.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/same-line.txt --input-file=%t/same-line-input.txt
+# RUN: FileCheck %t/same-line.txt --input-file=%t/same-line-input.txt
+# RUN: CHECKmate %t/one.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/one.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/empty.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/empty.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/not.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/not.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/labels.txt --input-file=%t/input.txt
+# RUN: FileCheck %t/labels.txt --input-file=%t/input.txt
+
+#--- input.txt
+start
+write l0
+write l0
+write l0
+write l1
+
+write l0
+end
+#--- run.txt
+## CHECK-NEXT is relative to the last match.
+CHECK: start
+CHECK-NEXT: write l0
+CHECK-COUNT-2: write l0
+CHECK-NEXT: write l1
+#--- gaps.txt
+## The matches need not be on consecutive lines.
+CHECK: start
+CHECK-COUNT-4: write l0
+CHECK-NEXT: end
+#--- same-line-input.txt
+x a a a
+a
+#--- same-line.txt
+CHECK: x
+CHECK-COUNT-4: a
+#--- one.txt
+CHECK-COUNT-1: write l1
+CHECK-EMPTY:
+#--- empty.txt
+## CHECK-EMPTY is relative to the last match too.
+CHECK: start
+CHECK-COUNT-3: write
+CHECK-NEXT: write l1
+CHECK-EMPTY:
+#--- not.txt
+## A CHECK-NOT before a CHECK-COUNT covers the text up to its first match
+## only: "write l1" comes after it.
+CHECK: start
+CHECK-NOT: write l1
+CHECK-COUNT-4: write l0
+#--- labels.txt
+## The matches stay within the section of the label.
+CHECK-COUNT-3: write l0
+CHECK-LABEL: write l1
+CHECK-COUNT-1: write l0
+CHECK-LABEL: end

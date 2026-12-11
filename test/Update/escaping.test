@@ -1,0 +1,22 @@
+## Generated checks match the input line literally: '{{' (which would start a
+## regex) and '[[' (reserved for variables) are spelled through a regex.
+## Leading and trailing whitespace of the line is dropped; inner whitespace is
+## kept as is.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+begin
+  {{x}} [[y]] {{{z}}}   a	b  
+end
+#--- check.txt
+CHECK: begin
+CHECK-NEXT: something
+CHECK-NEXT: end
+#--- expected.txt
+CHECK: begin
+CHECK-NEXT: {{\{\{}}x}} {{\[\[}}y]] {{\{\{}}{z}}}   a	b
+CHECK-NEXT: end

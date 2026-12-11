@@ -1,0 +1,19 @@
+## If no check can be paired with the input at all, the update is refused: the
+## check file is left untouched, the failures are reported and the exit code
+## is 1.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: cp %t/check.txt %t/original.txt
+# RUN: not CHECKmate --update %t/check.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=LOG
+# RUN: diff %t/original.txt %t/check.txt
+
+# LOG:      check.txt:1:8: error: CHECK: expected string not found in input
+# LOG:      error: could not update '{{.*}}check.txt': no check could be aligned with the input
+
+#--- input.txt
+completely
+different
+#--- check.txt
+CHECK: foo bar
+CHECK-NEXT: baz

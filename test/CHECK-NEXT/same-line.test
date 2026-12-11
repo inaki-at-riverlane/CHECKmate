@@ -1,0 +1,22 @@
+## CHECK-NEXT fails when the match is on the same line as the previous match.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/check.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ERR
+
+# ERR:      check.txt:2:13: error: CHECK-NEXT: is on the same line as previous match
+# ERR-NEXT: CHECK-NEXT: baz
+# ERR-NEXT: ^
+# ERR-NEXT: input.txt:1:9: note: 'next' match was here
+# ERR-NEXT: bar baz baz
+# ERR-NEXT:         ^
+# ERR-NEXT: input.txt:1:8: note: previous match ended here
+# ERR-NEXT: bar baz baz
+# ERR-NEXT:        ^
+
+#--- input.txt
+bar baz baz
+baz
+#--- check.txt
+CHECK: baz
+CHECK-NEXT: baz

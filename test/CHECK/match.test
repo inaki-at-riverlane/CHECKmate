@@ -1,0 +1,22 @@
+## Plain CHECK directives match in order, skipping unrelated lines, and several
+## of them can match on the same input line.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/same-line.txt --input-file=%t/input.txt
+# RUN: CHECKmate %t/check.txt < %t/input.txt
+
+#--- input.txt
+first line
+unrelated
+second line
+foo bar baz
+last line
+#--- check.txt
+CHECK: first
+CHECK: second
+; CHECK: last line
+#--- same-line.txt
+CHECK: foo
+CHECK: bar
+CHECK: baz

@@ -1,0 +1,48 @@
+## Pitfall, same as in FileCheck: matching resumes right after the previous
+## match, so a pattern that can match the empty string, like [[FOO:.*]],
+## matches at the end of the previous line:
+##  - In a CHECK-NEXT, that is a "same line" error.
+##  - In a CHECK, it silently defines FOO as empty, so later uses of FOO match
+##    the empty string. Here the checks pass although 'value 1' became
+##    'value 2'. A CHECK-NEXT of just [[FOO]] then matches at the end of the
+##    previous line ("same line" error; FileCheck reports "expected string not
+##    found" instead, since it cannot match an empty pattern).
+## Use '.+' instead, which catches the difference.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/next.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NEXT
+# RUN: CHECKmate %t/plain.txt --input-file=%t/input.txt
+# RUN: not CHECKmate %t/lone-use.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=LONE
+# RUN: not CHECKmate %t/fixed.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=FIXED
+
+# NEXT: next.txt:2:13: error: CHECK-NEXT: is on the same line as previous match
+# LONE: lone-use.txt:4:13: error: CHECK-NEXT: is on the same line as previous match
+# FIXED: fixed.txt:4:8: error: CHECK: expected string not found in input
+# FIXED: note: with "FOO" equal to "value 1"
+
+#--- input.txt
+begin
+value 1
+other
+value 2
+#--- next.txt
+CHECK: begin
+CHECK-NEXT: [[FOO:.*]]
+#--- plain.txt
+CHECK: begin
+CHECK: [[FOO:.*]]
+CHECK: other
+CHECK: value [[FOO]]
+#--- lone-use.txt
+CHECK: begin
+CHECK: [[FOO:.*]]
+CHECK: other
+CHECK-NEXT: [[FOO]]
+#--- fixed.txt
+CHECK: begin
+CHECK-NEXT: [[FOO:.+]]
+CHECK: other
+CHECK: [[FOO]]

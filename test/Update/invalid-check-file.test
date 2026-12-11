@@ -1,0 +1,15 @@
+## A check file that does not parse is not updated.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: cp %t/check.txt %t/original.txt
+# RUN: not CHECKmate --update %t/check.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=LOG
+# RUN: diff %t/original.txt %t/check.txt
+
+# LOG: check.txt:2:8: error: found start of regex string with no end '}}'
+
+#--- input.txt
+foo
+#--- check.txt
+CHECK: bar
+CHECK: {{foo

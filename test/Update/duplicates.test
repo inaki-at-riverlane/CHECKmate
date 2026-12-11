@@ -1,0 +1,23 @@
+## When a check could pair with several lines, the earliest one wins, like the
+## matcher would do. LIMITATION: this may not be what a human would pick. Here
+## the block grows to cover everything from the first 'x', instead of moving to
+## the 'x' right before 'y'.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+x
+z
+x
+y
+#--- check.txt
+CHECK: x
+CHECK-NEXT: y
+#--- expected.txt
+CHECK: x
+CHECK-NEXT: z
+CHECK-NEXT: x
+CHECK-NEXT: y

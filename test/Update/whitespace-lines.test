@@ -1,0 +1,20 @@
+## LIMITATION: a line with only spaces or tabs is neither empty (so not a
+## CHECK-EMPTY) nor describable by a pattern (patterns are trimmed), so it is
+## left unchecked and the line after it gets a CHECK instead of a CHECK-NEXT,
+## which is weaker.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+a
+   
+b
+#--- check.txt
+CHECK: a
+CHECK-NEXT: b
+#--- expected.txt
+CHECK: a
+CHECK: b

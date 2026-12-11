@@ -1,0 +1,26 @@
+## A line-wide definition, CHECK: [[FOO:.+]], matches any line, so it always
+## pairs exactly and is never rewritten. Here a line is inserted in its block,
+## and the use of FOO in the next block still matches.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.txt --input-file=%t/input.txt
+# RUN: diff -u %t/expected.txt %t/check.txt
+# RUN: CHECKmate %t/check.txt --input-file=%t/input.txt
+
+#--- input.txt
+begin
+some value
+inserted
+end
+some value
+#--- check.txt
+CHECK: begin
+CHECK-NEXT: [[FOO:.+]]
+CHECK-NEXT: end
+CHECK-NEXT: [[FOO]]
+#--- expected.txt
+CHECK: begin
+CHECK-NEXT: [[FOO:.+]]
+CHECK-NEXT: inserted
+CHECK-NEXT: end
+CHECK-NEXT: [[FOO]]

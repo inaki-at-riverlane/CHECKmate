@@ -1,0 +1,24 @@
+## Deleting checks that trail code. With a space before the comment marker,
+## the marker goes too. LIMITATION: without that space, the marker cannot be
+## told apart from the code, so it stays: 'b();//' keeps its '//'.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/check.c --input-file=%t/input.txt
+# RUN: diff -u %t/expected.c %t/check.c
+# RUN: CHECKmate %t/check.c --input-file=%t/input.txt
+
+#--- input.txt
+call @a
+call @d
+#--- check.c
+a(); // CHECK: call @a
+url = "http://b"; // CHECK-NEXT: call @b
+b();// CHECK-NEXT: call @b
+c(); /* x */ // CHECK-NEXT: call @c
+d(); // CHECK-NEXT: call @d
+#--- expected.c
+a(); // CHECK: call @a
+url = "http://b";
+b();//
+c(); /* x */
+d(); // CHECK-NEXT: call @d

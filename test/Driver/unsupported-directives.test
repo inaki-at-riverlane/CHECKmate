@@ -1,0 +1,40 @@
+## FileCheck directives that are not supported yet are errors rather than being
+## ignored: ignoring them would change what the others mean (a CHECK-NEXT after
+## an ignored CHECK-SAME would refer to an unrelated match). --update leaves
+## such files untouched. Words that merely look similar are not directives.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: cp %t/check.ll %t/check.orig
+# RUN: not CHECKmate --update %t/check.ll --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=ERR
+# RUN: diff %t/check.orig %t/check.ll
+
+# ERR:      check.ll:2:3: error: 'CHECK-SAME' is not supported yet
+# ERR-NEXT: ; CHECK-SAME: i32
+# ERR-NEXT:   ^
+## No cascading error for the CHECK-NEXT that follows.
+# ERR-NEXT: check.ll:4:3: error: 'CHECK-COUNT-3{LITERAL}' is not supported yet
+# ERR:      check.ll:5:3: error: 'CHECK{LITERAL}' is not supported yet
+# ERR:      check.ll:6:3: error: 'CHECK-NEXT{LITERAL}' is not supported yet
+# ERR:      check.ll:7:3: error: 'CHECK-LABEL{LITERAL}' is not supported yet
+# ERR:      check.ll:8:3: error: 'CHECK-DAG{LITERAL}' is not supported yet
+# ERR-NOT:  error
+
+#--- input.txt
+define i32 @f() {
+  ret i32 1
+}
+#--- check.ll
+; CHECK: @f(
+; CHECK-SAME: i32
+; CHECK-NEXT: ret i32 0
+; CHECK-COUNT-3{LITERAL}: c
+; CHECK{LITERAL}: [[d]]
+; CHECK-NEXT{LITERAL}: e
+; CHECK-LABEL{LITERAL}: f
+; CHECK-DAG{LITERAL}: g
+; CHECK-LABELS: not a directive
+; CHECK-DAGS: not a directive
+define i32 @f() {
+  ret i32 0
+}

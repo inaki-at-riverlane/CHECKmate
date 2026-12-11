@@ -1,0 +1,35 @@
+## Hazard, same as in FileCheck: the prefix followed by ':' is a directive
+## wherever it appears, including inside code.
+##  - LIMITATION: in a string literal, the rest of the line, code included, is
+##    the pattern. If --update rewrites it, the code after the directive is
+##    replaced: here '");' is lost and the C code no longer compiles.
+##  - A 'case CHECK:' label is a directive with an empty pattern, which is a
+##    parse error, so --update refuses to touch the file.
+## Use a prefix that does not appear in the code (--check-prefix).
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: CHECKmate --update %t/string.c --input-file=%t/input.txt
+# RUN: diff -u %t/string-expected.c %t/string.c
+# RUN: cp %t/case.c %t/case.orig
+# RUN: not CHECKmate --update %t/case.c --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=CASE
+# RUN: diff %t/case.orig %t/case.c
+
+# CASE: case.c:3:12: error: found empty check string with prefix 'CHECK:'
+
+#--- input.txt
+hello world foo 2
+#--- string.c
+int main(void) {
+  puts("CHECK: hello world foo 1");
+}
+#--- string-expected.c
+int main(void) {
+  puts("CHECK: hello world foo 2
+}
+#--- case.c
+// CHECK: hello
+switch (k) {
+case CHECK:
+  break;
+}

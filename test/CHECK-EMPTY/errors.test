@@ -1,0 +1,52 @@
+## CHECK-EMPTY failures and misuses.
+
+# RUN: split-file --no-leading-lines %s %t
+# RUN: not CHECKmate %t/not-next.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=NOT-NEXT
+# RUN: not CHECKmate %t/whitespace.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=WHITESPACE
+# RUN: echo -n "b" > %t/no-newline.txt
+# RUN: not CHECKmate %t/eof.txt --input-file=%t/no-newline.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=EOF
+# RUN: not CHECKmate %t/with-pattern.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=WITH-PATTERN
+# RUN: not CHECKmate %t/first.txt --input-file=%t/input.txt 2>&1 \
+# RUN:   | FileCheck %s --check-prefix=FIRST
+
+## The next empty line is further down.
+# NOT-NEXT:      not-next.txt:2:13: error: CHECK-EMPTY: is not on the line after the previous match
+# NOT-NEXT:      input.txt:4:1: note: 'next' match was here
+# NOT-NEXT:      input.txt:2:1: note: non-matching line after previous match is here
+
+## A line with only spaces is not empty.
+# WHITESPACE:    whitespace.txt:2:13: error: CHECK-EMPTY: is not on the line after the previous match
+
+## Without a trailing newline, there is no empty line after the last one.
+# EOF:           eof.txt:2:13: error: CHECK-EMPTY: expected string not found in input
+
+# WITH-PATTERN:  with-pattern.txt:2:14: error: found non-empty check string for empty check with prefix 'CHECK:'
+
+## CHECK-NOT does not count as a previous match.
+# FIRST:         first.txt:2:1: error: found 'CHECK-EMPTY' without previous 'CHECK: line
+
+#--- input.txt
+a
+b
+  
+
+c
+#--- not-next.txt
+CHECK: a
+CHECK-EMPTY:
+#--- whitespace.txt
+CHECK: b
+CHECK-EMPTY:
+#--- eof.txt
+CHECK: b
+CHECK-EMPTY:
+#--- with-pattern.txt
+CHECK: a
+CHECK-EMPTY: b
+#--- first.txt
+CHECK-NOT: x
+CHECK-EMPTY:
